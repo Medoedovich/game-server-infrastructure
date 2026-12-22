@@ -1,7 +1,23 @@
 # Nuclear Option Dedicated Server
 
+[English](README.md) | [Русский](README.ru.md)
+
 Deployment configuration for the Nuclear Option Dedicated Server on
 `ryzen-server`.
+
+## Table of contents
+
+- [Overview](#overview)
+- [Architecture](#architecture)
+- [Requirements](#requirements)
+- [Files](#files)
+- [Configuration](#configuration)
+- [Network](#network)
+- [Deployment](#deployment)
+- [Logs and persistent data](#logs-and-persistent-data)
+- [Updating](#updating)
+- [Troubleshooting](#troubleshooting)
+- [Security](#security)
 
 ## Overview
 
