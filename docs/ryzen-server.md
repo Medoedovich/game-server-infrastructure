@@ -80,6 +80,56 @@ The `system-frpc` container uses `fatedier/frpc:v0.69.1` and host networking. Th
 
 The repository contains [FRP templates](../infra/frp/) and [validation notes](frp-validation.md), but those templates have not been verified as identical to the active production configuration. Do not start another FRP client with duplicate production proxy definitions. Do not publish live FRP tokens or unredacted configuration.
 
+## Nuclear Option deployment (22 December 2026)
+
+The Nuclear Option dedicated server is deployed using two containers:
+
+| Container | Role | Network |
+| --- | --- | --- |
+| `nuclear-wg-test` | WireGuard client | `nuclear-wg-net`, `172.26.0.2` |
+| `nuclear-option` | Nuclear Option dedicated server | Shares `nuclear-wg-test` network namespace |
+
+The existing `system-frpc` container provides FRP connectivity. No additional
+FRP client is deployed for Nuclear Option.
+
+### Runtime configuration
+
+| Property | Observed value |
+| --- | --- |
+| Server files on host | `/home/phil/nuclear-option/server` |
+| Server files in container | `/home/steam/NuclearOptionServer` |
+| Server configuration | `DedicatedServerConfig.json` in the server directory |
+| Game port | UDP `7777` |
+| Query port | UDP `7778` |
+| WireGuard transport | UDP `51824` |
+| Docker network | `nuclear-wg-net` |
+| WireGuard container address | `172.26.0.2` |
+
+The server uses the network namespace of `nuclear-wg-test`. It does not have
+independent Docker port bindings on the home host.
+
+The server log files are stored in the mounted server directory's `logs/`
+subdirectory. `RunServer.sh` creates a timestamped log file on each process
+start and forwards its output to Docker stdout.
+
+The production server files and configuration are outside the Git repository.
+The repository module contains examples, not production credentials or
+runtime data.
+
+### FRP routing
+
+The shared `system-frpc` client forwards:
+
+- UDP `7777` to `172.26.0.2:7777` (game traffic).
+- UDP `7778` to `172.26.0.2:7778` (server query).
+- UDP `51824` to `127.0.0.1:51824` (WireGuard transport).
+
+The last proxy is required by the current WireGuard tunnel architecture.
+Do not create a second FRP client or duplicate these proxy definitions.
+
+The Compose deployment and example configuration are documented in
+[games/nuclear-option](../games/nuclear-option/README.md).
+
 ## DayZ networking
 
 The `dayz` container uses `network_mode: container:<dayz-wg-container-id>` in the inspected Docker runtime. This means its network stack is provided by the `dayz-wg` container rather than a separate DayZ network endpoint.

@@ -1,0 +1,25 @@
+# Nuclear Option game and query traffic.
+# The local IP is the address of the nuclear-wg-test container
+# on the nuclear-wg-net Docker network.
+
+[[proxies]]
+name = "nuclear-query"
+type = "udp"
+localIP = "172.26.0.2"
+localPort = 7778
+remotePort = 7778
+
+[[proxies]]
+name = "nuclear-game"
+type = "udp"
+localIP = "172.26.0.2"
+localPort = 7777
+remotePort = 7777
+
+# WireGuard transport forwarded through FRP to the home-side WireGuard client.
+[[proxies]]
+name = "nuclear-wg-transport"
+type = "udp"
+localIP = "127.0.0.1"
+localPort = 51824
+remotePort = 51824

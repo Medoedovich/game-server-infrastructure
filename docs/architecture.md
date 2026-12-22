@@ -139,6 +139,53 @@ The administrative VPN has peer entries for `10.9.0.2/32` (home host) and `10.9.
 
 VDS UFW includes forwarding allowances for Mac (`10.9.0.3`) to home host (`10.9.0.2`) for Portainer TCP `9000` and Arma Reforger RCON UDP `19999`. These are configured rules, not evidence of successful connectivity.
 
+## Nuclear Option deployment (22 December 2026)
+
+The Nuclear Option dedicated server was deployed and tested after the
+November infrastructure inventory. The following describes the observed
+deployment on 22 December 2026 and does not change the historical inventory
+above.
+
+### Home-side topology
+
+| Component | Role | Networking |
+| --- | --- | --- |
+| `nuclear-option` | Nuclear Option dedicated server | Shares `nuclear-wg-test` network namespace |
+| `nuclear-wg-test` | WireGuard client container | `nuclear-wg-net`, address `172.26.0.2` |
+| `system-frpc` | Existing shared FRP client | Host network |
+
+The game server uses the existing WireGuard container's network namespace.
+It does not publish game ports directly on the home host and does not run
+a separate FRP client.
+
+### Traffic path
+
+- Game traffic: UDP `7777`.
+- Server query: UDP `7778`.
+- WireGuard transport through FRP: UDP `51824`.
+- The FRP game and query proxies target `172.26.0.2` on the home Docker
+  network `nuclear-wg-net`.
+- The `nuclear-wg-transport` proxy forwards UDP `51824` to the home-side
+  WireGuard endpoint at `127.0.0.1:51824`.
+
+### Nuclear Option WireGuard network
+
+| Property | Observed value |
+| --- | --- |
+| VDS interface | `wg-nuclear` |
+| VDS address | `10.10.0.1/24` |
+| Home peer address | `10.10.0.2/32` |
+| Home WireGuard container | `nuclear-wg-test` |
+| FRP transport | UDP `51824` |
+| VDS outbound NAT | MASQUERADE from `10.10.0.0/24` via `ens3` |
+
+The Nuclear Option tunnel is separate from the DayZ (`wg0`) and
+administrative (`wg-admin`) networks.
+
+The server was visible in the game server browser and a client connection
+was successfully tested. This is a deployment observation, not a general
+guarantee of future availability.
+
 ## Repository versus deployment
 
 The repository includes:

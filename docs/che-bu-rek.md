@@ -119,6 +119,51 @@ Corresponding IPv4 and IPv6 UFW entries were observed. No explicit incoming allo
 
 Do not modify firewall rules, forwarding policy, or access paths without an approved, tested rollback procedure.
 
+## Nuclear Option network (22 December 2026)
+
+The following listeners and network settings were observed after the
+November inventory. They are additional to the historical listener list
+above.
+
+### FRP listeners
+
+| Protocol | Port | Purpose |
+| --- | --- | --- |
+| UDP | `7777` | Nuclear Option game traffic |
+| UDP | `7778` | Nuclear Option server query |
+| UDP | `51824` | FRP transport for the Nuclear Option WireGuard peer |
+
+These ports are forwarded by the existing FRP client on `ryzen-server`.
+The `51824` proxy forwards traffic to the home-side WireGuard endpoint;
+it is not a second public game port.
+
+### WireGuard
+
+| Property | Observed value |
+| --- | --- |
+| VDS interface | `wg-nuclear` |
+| VDS address | `10.10.0.1/24` |
+| Home peer | `10.10.0.2/32` |
+| Home WireGuard container | `nuclear-wg-test` |
+| FRP transport endpoint on VDS | `127.0.0.1:51824/udp` |
+| Outbound NAT | MASQUERADE from `10.10.0.0/24` via `ens3` |
+
+This is a separate tunnel from the DayZ and administrative WireGuard
+networks described above.
+
+### Firewall
+
+The VDS UFW allow-list includes the following additional incoming rules:
+
+| Protocol | Port | Purpose |
+| --- | --- | --- |
+| UDP | `7777` | Nuclear Option game traffic |
+| UDP | `7778` | Nuclear Option server query |
+| UDP | `51824` | FRP-forwarded WireGuard transport |
+
+The rules were observed on the VDS. Their presence alone does not guarantee
+end-to-end reachability.
+
 ## Repository versus running deployment
 
 1. Production `frps` runs directly under systemd, while the repository also contains a Docker Compose server example.

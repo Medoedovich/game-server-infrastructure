@@ -1,0 +1,16 @@
+services:
+  nuclear-option:
+    image: cm2network/steamcmd:latest
+    container_name: nuclear-option
+    restart: unless-stopped
+
+    # Reuse the network namespace of the existing WireGuard container.
+    network_mode: "container:${NUCLEAR_WG_CONTAINER:-nuclear-wg-test}"
+
+    working_dir: /home/steam/NuclearOptionServer
+
+    volumes:
+      - ${NUCLEAR_SERVER_DIR:?Set NUCLEAR_SERVER_DIR in .env}:/home/steam/NuclearOptionServer
+      - ./RunServer.sh:/home/steam/NuclearOptionServer/RunServer.sh:ro
+
+    command: ["./RunServer.sh"]
