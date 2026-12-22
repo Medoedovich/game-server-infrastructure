@@ -1,0 +1,46 @@
+services:
+  wireguard:
+    image: lscr.io/linuxserver/wireguard:latest
+    container_name: dayz-wg
+    cap_add:
+      - NET_ADMIN
+    sysctls:
+      - net.ipv4.conf.all.src_valid_mark=1
+    volumes:
+      - ${DAYZ_WG_CONFIG_DIR:-./data/wg}:/config
+    ports:
+      - "2302:2302/udp"
+      - "27016:27016/udp"
+      - "8766:8766/udp"
+      - "127.0.0.1:51821:51821/udp"
+    restart: unless-stopped
+
+  dayz:
+    image: cm2network/steamcmd:latest
+    platform: linux/amd64
+    container_name: dayz
+    restart: unless-stopped
+    volumes:
+      - ${DAYZ_SERVER_DIR:-./data/server}:/server
+      - ${DAYZ_SERVER_DIR:-./data/server}:/game
+      - ${DAYZ_MISSIONS_DIR:-./data/missions}:/game/mpmissions
+      - ${DAYZ_CONFIG_DIR:-./config}:/config
+      - ${DAYZ_MISSIONS_DIR:-./data/missions}:/missions
+      - ${DAYZ_LOGS_DIR:-./data/logs}:/logs
+      - ${DAYZ_STEAMCMD_DIR:-./data/steamcmd}:/home/steam/Steam
+      - ./config/start.sh:/config/start.sh:ro
+    environment:
+      STEAM_USER: ${STEAM_USER:?Set STEAM_USER in .env}
+      STEAM_PASS: ${STEAM_PASS:?Set STEAM_PASS in .env}
+    command: bash /config/start.sh
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'test "$(readlink /proc/1/exe)" = "/game/DayZServer"'
+      interval: 1m
+      timeout: 10s
+      retries: 3
+      start_period: 5m
+    network_mode: "service:wireguard"
+    depends_on:
+      - wireguard

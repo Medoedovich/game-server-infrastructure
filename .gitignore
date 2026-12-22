@@ -45,3 +45,6 @@ __pycache__/
 # Battlefield 2 runtime configuration and dependencies
 /games/battlefield-2/config/bf2/BF2StatisticsConfig.py
 /games/battlefield-2/sources/
+
+# DayZ server configuration (contains server passwords)
+/games/dayz/config/Nasdara.cfg

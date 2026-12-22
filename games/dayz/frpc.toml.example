@@ -1,0 +1,30 @@
+# DayZ game traffic
+[[proxies]]
+name = "dayz-game"
+type = "udp"
+localIP = "127.0.0.1"
+localPort = 2302
+remotePort = 2302
+
+# DayZ query traffic
+[[proxies]]
+name = "dayz-query"
+type = "udp"
+localIP = "127.0.0.1"
+localPort = 27016
+remotePort = 27016
+
+# Steam query traffic
+[[proxies]]
+name = "dayz-steam"
+type = "udp"
+localPort = 8766
+remotePort = 8766
+
+# WireGuard transport
+[[proxies]]
+name = "dayz-wg-transport"
+type = "udp"
+localIP = "127.0.0.1"
+localPort = 51821
+remotePort = 51821
