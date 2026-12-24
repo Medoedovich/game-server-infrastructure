@@ -135,10 +135,94 @@ The server files and logs are not stored in the repository.
 
 ## Updating
 
-The server was initially installed using SteamCMD (App ID `3930080`).
-A repeatable update procedure has not yet been validated for this deployment.
-Verify the update command and restart procedure before documenting or
-automating updates.
+### Manual update
+
+The dedicated server uses Steam App ID `3930080` and the `public` branch.
+The following procedure was successfully tested on `ryzen-server` on
+24 December 2026. It updates the files in place; it does not change the
+Docker image or the running Compose definition.
+
+1. Stop the game server and leave it stopped during the update:
+
+       docker stop --timeout 120 nuclear-option
+
+2. Inspect the current app manifest:
+
+       grep -E '"(buildid|TargetBuildID|UpdateResult)"' \
+         /home/phil/nuclear-option/server/steamapps/appmanifest_3930080.acf
+
+   The incident that motivated this procedure showed an installed
+   `buildid` of `27560913`, a different `TargetBuildID` of `27636054`,
+   and `UpdateResult` of `6`. SteamCMD's `content_log.txt` showed
+   `Access Denied` while requesting the manifest for depot `3930081`.
+
+3. Preserve the old app manifest by moving it out of SteamCMD's active
+   manifest filename. Do not delete it. Use a unique backup name if a
+   `.disabled` copy already exists:
+
+       mv /home/phil/nuclear-option/server/steamapps/appmanifest_3930080.acf \
+          "/home/phil/nuclear-option/server/steamapps/appmanifest_3930080.acf.disabled.$(date +%Y%m%d-%H%M%S)"
+
+   In the successful recovery, moving the stale manifest aside allowed
+   SteamCMD to recreate the app state and update anonymously. No Steam
+   account login was required.
+
+4. Run SteamCMD in a temporary container, mounting the existing server
+   directory. This is the command that completed successfully:
+
+       docker run --rm -it \
+         --network host \
+         -v /home/phil/nuclear-option/server:/home/steam/NuclearOptionServer \
+         --entrypoint /home/steam/steamcmd/steamcmd.sh \
+         cm2network/steamcmd:latest \
+         +force_install_dir /home/steam/NuclearOptionServer \
+         +login anonymous \
+         +app_update 3930080 -beta public validate \
+         +quit
+
+   Wait for the explicit success message:
+
+       Success! App '3930080' fully installed.
+
+   If SteamCMD reports an error, do not start the old server. Inspect
+   `/home/phil/nuclear-option/steamcmd/logs/content_log.txt` when that
+   log directory is mounted, and diagnose the actual failure before
+   proceeding.
+
+5. Verify the installed build and update result:
+
+       grep -E '"(buildid|TargetBuildID|UpdateResult)"' \
+         /home/phil/nuclear-option/server/steamapps/appmanifest_3930080.acf
+
+   In the successful 24 December 2026 update, the values were
+   `buildid=27636054`, `TargetBuildID=27636054`, and `UpdateResult=0`.
+
+6. Start the server only after SteamCMD succeeds and the manifest confirms
+   the target build:
+
+       docker start nuclear-option
+
+   Then inspect startup:
+
+       docker logs --tail 100 nuclear-option
+       docker inspect -f 'Status={{.State.Status}} RestartCount={{.RestartCount}}' nuclear-option
+
+   A successful startup was confirmed by
+   `Steam Game Server logged on successfully`, `Starting run loop`,
+   mission loading, `Waiting for Players before loading next map`,
+   and the server appearing in the in-game browser.
+
+**Important:** this is a tested manual recovery procedure for the observed
+stale app-manifest / `Access Denied` failure, not a general remedy for every
+SteamCMD update error. Do not remove other files under `steamapps`, and do
+not overwrite or discard the preserved manifest backup.
+
+### Automatic updates
+
+Automatic or periodic SteamCMD updates are not configured yet. The server's
+Docker restart policy only restarts the server process; it does not run
+SteamCMD or update the game files. Design and validate an update workflow
+separately before enabling it in production.
 
 ## Troubleshooting
 
