@@ -136,10 +136,44 @@ WireGuard-контейнер должен существовать до запу
 
 ## Обновление
 
+### Постоянный каталог SteamCMD
+
+SteamCMD хранится в постоянном каталоге на хосте. Благодаря этому временные
+контейнеры обновления используют уже установленные файлы SteamCMD и не
+скачивают bootstrap-обновления при каждом запуске.
+
+Каталог на хосте:
+
+    /home/phil/steamcmd
+
+Путь внутри контейнера:
+
+    /home/steam/steamcmd
+
+Однократно подготовьте каталог на `ryzen-server`:
+
+    mkdir -p /home/phil/steamcmd
+
+    docker run --rm \
+      --network none \
+      -v /home/phil/steamcmd:/mnt/steamcmd \
+      --entrypoint /bin/bash \
+      cm2network/steamcmd:latest \
+      -lc 'cp -a /home/steam/steamcmd/. /mnt/steamcmd/'
+
+Файлы копируются из каталога SteamCMD, включённого в образ. В последующих
+контейнерах подключайте каталог хоста строго по пути
+`/home/steam/steamcmd`: SteamCMD содержит символические ссылки с этим
+абсолютным путём.
+
+При первом запуске с доступом к сети SteamCMD может скачать и установить
+собственные обновления. Это было проверено командой `steamcmd.sh +quit`
+24 декабря 2026 года. Повторный запуск проверил установленную версию без
+повторного скачивания тех же обновлений.
+
 ### Ручное обновление
 
-Выделенный сервер использует Steam App ID `3930080` и ветку `public`.
-Следующая процедура была успешно проверена на `ryzen-server` 24 декабря
+Выделенный сервер использует Steam App ID `3930080` и ветку `public`.Следующая процедура была успешно проверена на `ryzen-server` 24 декабря
 2026 года. Она обновляет файлы на месте и не меняет Docker image или
 работающую конфигурацию Compose.
 
@@ -174,6 +208,7 @@ WireGuard-контейнер должен существовать до запу
        docker run --rm -it \
          --network host \
          -v /home/phil/nuclear-option/server:/home/steam/NuclearOptionServer \
+         -v /home/phil/steamcmd:/home/steam/steamcmd \
          --entrypoint /home/steam/steamcmd/steamcmd.sh \
          cm2network/steamcmd:latest \
          +force_install_dir /home/steam/NuclearOptionServer \
