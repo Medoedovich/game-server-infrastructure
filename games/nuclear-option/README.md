@@ -170,7 +170,8 @@ verified the installation without downloading the same updates again.
 
 ### Manual update
 
-The dedicated server uses Steam App ID `The following procedure was successfully tested on `ryzen-server` on
+The dedicated server uses Steam App ID `3930080` and the `public` branch.
+The following procedure was successfully tested on `ryzen-server` on
 24 December 2026. It updates the files in place; it does not change the
 Docker image or the running Compose definition.
 
