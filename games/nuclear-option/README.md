@@ -135,10 +135,42 @@ The server files and logs are not stored in the repository.
 
 ## Updating
 
+### Persistent SteamCMD installation
+
+SteamCMD is kept in a persistent host directory so that temporary update
+containers can reuse its installed files and do not download the SteamCMD
+bootstrap updates on every run.
+
+Host directory:
+
+    /home/phil/steamcmd
+
+Container path:
+
+    /home/steam/steamcmd
+
+Prepare this directory once on `ryzen-server`:
+
+    mkdir -p /home/phil/steamcmd
+
+    docker run --rm \
+      --network none \
+      -v /home/phil/steamcmd:/mnt/steamcmd \
+      --entrypoint /bin/bash \
+      cm2network/steamcmd:latest \
+      -lc 'cp -a /home/steam/steamcmd/. /mnt/steamcmd/'
+
+The copy is made from the SteamCMD directory included in the image. Keep the
+host directory mounted at exactly `/home/steam/steamcmd` in subsequent
+containers; SteamCMD contains symbolic links that use this absolute path.
+
+The first online launch may download and install SteamCMD self-updates. This
+was tested with `steamcmd.sh +quit` on 24 December 2026. A second launch
+verified the installation without downloading the same updates again.
+
 ### Manual update
 
-The dedicated server uses Steam App ID `3930080` and the `public` branch.
-The following procedure was successfully tested on `ryzen-server` on
+The dedicated server uses Steam App ID `The following procedure was successfully tested on `ryzen-server` on
 24 December 2026. It updates the files in place; it does not change the
 Docker image or the running Compose definition.
 
@@ -173,6 +205,7 @@ Docker image or the running Compose definition.
        docker run --rm -it \
          --network host \
          -v /home/phil/nuclear-option/server:/home/steam/NuclearOptionServer \
+         -v /home/phil/steamcmd:/home/steam/steamcmd \
          --entrypoint /home/steam/steamcmd/steamcmd.sh \
          cm2network/steamcmd:latest \
          +force_install_dir /home/steam/NuclearOptionServer \
