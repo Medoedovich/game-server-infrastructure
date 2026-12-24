@@ -136,10 +136,95 @@ WireGuard-контейнер должен существовать до запу
 
 ## Обновление
 
-Первоначальная установка сервера была выполнена через SteamCMD
-(App ID `3930080`). Повторяемая процедура обновления для этого развёртывания
-пока не проверена. Перед документированием или автоматизацией необходимо
-проверить команду обновления и процедуру перезапуска.
+### Ручное обновление
+
+Выделенный сервер использует Steam App ID `3930080` и ветку `public`.
+Следующая процедура была успешно проверена на `ryzen-server` 24 декабря
+2026 года. Она обновляет файлы на месте и не меняет Docker image или
+работающую конфигурацию Compose.
+
+1. Остановите игровой сервер и оставьте его остановленным на время обновления:
+
+       docker stop --timeout 120 nuclear-option
+
+2. Проверьте текущий app manifest:
+
+       grep -E '"(buildid|TargetBuildID|UpdateResult)"' \
+         /home/phil/nuclear-option/server/steamapps/appmanifest_3930080.acf
+
+   В инциденте, для которого предназначена эта процедура, установленный
+   `buildid` был `27560913`, отличный от него `TargetBuildID` — `27636054`,
+   а `UpdateResult` — `6`. В `content_log.txt` SteamCMD была запись
+   `Access Denied` при запросе манифеста depot `3930081`.
+
+3. Сохраните старый app manifest, переместив его из активного имени.
+   Не удаляйте файл. Если копия с суффиксом `.disabled` уже существует,
+   используйте уникальное имя резервной копии:
+
+       mv /home/phil/nuclear-option/server/steamapps/appmanifest_3930080.acf \
+          "/home/phil/nuclear-option/server/steamapps/appmanifest_3930080.acf.disabled.$(date +%Y%m%d-%H%M%S)"
+
+   При успешном восстановлении перемещение устаревшего манифеста позволило
+   SteamCMD заново сформировать состояние приложения и выполнить обновление
+   через anonymous. Вход в личный Steam-аккаунт не потребовался.
+
+4. Запустите SteamCMD во временном контейнере, подключив существующий каталог
+   сервера. Именно эта команда завершилась успешно:
+
+       docker run --rm -it \
+         --network host \
+         -v /home/phil/nuclear-option/server:/home/steam/NuclearOptionServer \
+         --entrypoint /home/steam/steamcmd/steamcmd.sh \
+         cm2network/steamcmd:latest \
+         +force_install_dir /home/steam/NuclearOptionServer \
+         +login anonymous \
+         +app_update 3930080 -beta public validate \
+         +quit
+
+   Дождитесь явного сообщения об успехе:
+
+       Success! App '3930080' fully installed.
+
+   Если SteamCMD сообщает об ошибке, не запускайте старую версию сервера.
+   Изучите `/home/phil/nuclear-option/steamcmd/logs/content_log.txt`,
+   если каталог логов подключён к контейнеру, и сначала установите причину
+   сбоя.
+
+5. Проверьте установленную сборку и результат обновления:
+
+       grep -E '"(buildid|TargetBuildID|UpdateResult)"' \
+         /home/phil/nuclear-option/server/steamapps/appmanifest_3930080.acf
+
+   При успешном обновлении 24 декабря 2026 года значения были:
+   `buildid=27636054`, `TargetBuildID=27636054` и `UpdateResult=0`.
+
+6. Запускайте сервер только после успешного завершения SteamCMD и проверки
+   целевой сборки в манифесте:
+
+       docker start nuclear-option
+
+   Затем проверьте запуск:
+
+       docker logs --tail 100 nuclear-option
+       docker inspect -f 'Status={{.State.Status}} RestartCount={{.RestartCount}}' nuclear-option
+
+   Успешный запуск был подтверждён строками
+   `Steam Game Server logged on successfully`, `Starting run loop`,
+   загрузкой миссии, `Waiting for Players before loading next map`,
+   а также появлением сервера в игровом браузере.
+
+**Важно:** это проверенная процедура ручного восстановления при описанной
+ошибке устаревшего app manifest / `Access Denied`, а не универсальное
+решение для любой ошибки SteamCMD. Не удаляйте другие файлы из `steamapps`
+и не перезаписывайте сохранённую резервную копию манифеста.
+
+### Автоматические обновления
+
+Автоматические или периодические обновления через SteamCMD пока не настроены.
+Политика перезапуска Docker только перезапускает процесс сервера — она
+не запускает SteamCMD и не обновляет игровые файлы. Схему автоматического
+обновления необходимо отдельно спроектировать и проверить до включения
+в production.
 
 ## Диагностика
 
